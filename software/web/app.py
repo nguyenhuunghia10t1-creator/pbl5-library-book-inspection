@@ -98,7 +98,8 @@ def create_app(simulation=False, folder=DATA, *, camera_test=False, manual=False
     @app.get("/api/status")
     async def status():
         if camera_test:
-            return {"mode": "camera-test", "camera": app.state.vision.camera_status()}
+            vision = app.state.vision
+            return {"mode": "camera-test", "camera": vision.camera_status(), "camera_source": vision.camera_source}
         return app.state.runtime.status()
 
     @app.get("/api/live.jpg")
@@ -145,7 +146,7 @@ def create_app(simulation=False, folder=DATA, *, camera_test=False, manual=False
                         app.state.vision.classify_snapshot
                     )
                 except FileNotFoundError as exc:
-                    raise ValueError("Thiếu tệp mô hình. Kiểm tra đường dẫn best.pt.") from exc
+                    raise ValueError("Thiếu tệp mô hình. Kiểm tra đường dẫn trong station.json.") from exc
                 except (OSError, RuntimeError) as exc:
                     raise ValueError(f"Không chạy được mô hình AI ({exc})") from exc
                 return {

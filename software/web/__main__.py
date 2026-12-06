@@ -43,8 +43,9 @@ def main():
         if not args.no_browser:
             threading.Timer(1.3, lambda: webbrowser.open(page_url)).start()
         app = create_app(args.simulate, camera_test=args.camera_test, manual=args.manual, direct=args.direct)
+        # Allow an open MJPEG tab to be cancelled so shutdown can release the camera.
         uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=args.port,
-                                      access_log=False)).run(sockets=[listener])
+                                      access_log=False, timeout_graceful_shutdown=4)).run(sockets=[listener])
 
 
 if __name__ == "__main__":

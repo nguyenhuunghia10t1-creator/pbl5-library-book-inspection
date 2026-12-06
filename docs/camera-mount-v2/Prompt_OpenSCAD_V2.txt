@@ -1,0 +1,31 @@
+PROMPT V2 — THIẾT KẾ GIÁ CAMERA CHO BĂNG TẢI SÁCH 150 mm
+
+Hãy thiết kế bộ gá FDM cho trạm phân loại sách. Giao mã OpenSCAD chỉnh sửa được, STL từng chi tiết để gửi tiệm in và BOM. Tôi đính kèm ảnh băng tải, ảnh webcam và sơ đồ Khung_camera_V2.svg. Giá in tính theo gam. Mục tiêu là tổng chi phí thấp, ảnh ổn định, đổi thiết bị nhanh và hình thức gọn.
+
+1. Kết cấu đã chọn
+Dùng cầu chữ U ngược, gồm hai trụ cố định và một xà ngang bằng nhôm hộp vuông. Trên xà có một cùm chỉnh ngang X bằng vít; ngay dưới hoặc phía bên xà có ống dẫn cho một thanh vuông ngắn trượt dọc Z, chỉnh độ cao bằng một núm tay. Hai đường thanh X và Z phải lệch nhau đủ để không giao khối ở bất kỳ vị trí nào. Giữ độ lệch này ngắn. Thanh Z có chặn cơ khí chống rơi khi nới núm, vạch nhớ vị trí cho hai thiết bị và chiều dài ăn khớp ở cả hai đầu hành trình. Giữ hai trụ ở nguyên vị trí khi đổi độ cao.
+
+Ưu tiên 3 thanh khung và 1 đoạn trượt cắt từ cùng loại nhôm hộp 15 × 15 × 1 mm nếu cửa hàng có đoạn lẻ. Dùng ke góc kim loại phổ thông và vít để giữ các góc vuông. Dùng hai chân bắt bằng ke kim loại vào mặt đế cứng tháo được hoặc tấm gỗ có sẵn. Bố trí liên kết chân chống lắc theo chiều chạy băng. Chọn cách bắt có thể tháo hoặc kẹp cả bộ vào mặt kê. Dựng đế rời sao cho khung đứng được ở độ cao lớn nhất. Kiểm tra khe dưới băng, vị trí con lăn, đường cáp và chỗ đưa khay NG ra trước khi đặt tấm đế dưới máy. Giữ lối gạt bên hông thông suốt.
+
+2. Kích thước dựng mẫu, đơn vị mm
+- Người dùng xác nhận bề rộng mặt băng xanh là 150. Bề rộng phủ bì nhìn thấy trên ảnh ước khoảng 180 (dùng 170–190 để khảo sát). Chưa biết tiết diện, rãnh hoặc kích thước lỗ của hai thanh nhôm hiện hữu.
+- Quy ước X ngang băng, Y theo chiều sách chạy, Z thẳng đứng. Gốc đặt giữa băng, trên mặt băng ở vạch chụp IR1. Tham số hóa Y của cầu và độ lệch từ gá đến tâm ống kính từng thiết bị.
+- Với lối sách đi thẳng: W_lot >= max(W_khung + 2*khe_khung, W_sach_ngang_max + 2*(lech_tam_max + khe_an_toan)). W_lot là khoảng trống thực giữa các chi tiết nhô vào, kể cả đai ốc và ke. Ví dụ W_sach_ngang_max = 210, lech_tam_max = 10, khe_an_toan = 15, W_khung = 180, khe_khung = 10 thì W_lot = 260. Khi cuốn A4 đặt cạnh 297 ngang băng, cùng giả định đó cần 347. Mô tả cách chọn đúng hướng đặt sách và cách tính khi sách có thể xoay xiên.
+- Với hai trụ 15 mm có mặt trong thẳng hàng với mép cửa, xà phủ hai mép ngoài có chiều dài minh họa 290 cho cửa 260. Nếu gá lấn cửa, cộng phần lấn và xuất lại bảng cắt. Điểm bắt đầu để mô phỏng: mặt dưới xà cao 420 so với mặt băng; thử điều chỉnh ống kính trong khoảng 250–390 so với mặt băng. Chiều dài cắt trụ phải cộng khoảng cách từ đế đến mặt băng và hiệu chỉnh theo cách bắt xà. Chiều cao làm việc quang học là từ ống kính tới mặt bìa; trừ bề dày sách khi quy đổi từ mặt băng. Dùng số đo với từng camera, khổ sách lớn nhất và chế độ video thực tế để chốt hành trình hữu dụng.
+- Ngoài lối đi thẳng, dựng riêng thể tích quét của sách khi gạt sang NG và thể tích tay gạt (kể cả lúc thu về). Kiểm tra cả chân trụ lẫn đế. Nếu trụ phía NG cản đường, đề xuất dời mặt phẳng cầu dọc Y và bù đúng độ lệch ống kính. Nếu cách này đòi công-xôn dài hoặc vẫn vướng, nêu vấn đề và chuyển sang một trụ phía đối diện khay NG.
+
+3. Hai đầu gá dùng chung
+- Dùng cùng chuẩn ngàm trượt ngắn, chặn cuối, vít giữ và dấu định vị. Hai đầu gá phải đưa đúng tâm ống kính về vạch chụp sau khi tháo lắp. Có chỗ cho dây USB-C/USB và đoạn dây chùng khi chỉnh cao.
+- Webcam A4Tech trong ảnh có kẹp và bản lề sẵn. In một bản kẹp ngắn với gờ chống tuột. Tham số hóa dày, rộng, sâu và góc bản gá theo độ mở, chiều sâu ngàm và góc xoay thật để webcam chụp thẳng xuống.
+- Điện thoại realme GT Neo5 SE: 163,9 × 75,8 mm, dày danh nghĩa 8,95–9,03 mm tùy phiên bản, nặng khoảng 193–195 g trước khi gắn ốp và cáp. Ưu tiên tính cả hai cách: (a) dùng kẹp điện thoại bán sẵn với chốt giữ chắc và một adapter nhỏ; (b) ngàm in hở có môi đỡ cơ khí, đệm mềm và đai dự phòng. Chọn cách rẻ hơn khi đáp ứng cùng yêu cầu giữ máy úp camera xuống. Tham số hóa kích thước máy có ốp, độ lồi camera, độ lệch tâm ống kính chính theo X/Y. Chừa nút bấm và cổng sạc, giữ cả bốn góc bìa trong ảnh. Nếu kẹp mua sẵn có ren tripod, xác minh ren thực trước khi chọn vít.
+
+4. In ít nhựa và dễ lắp
+Chỉ in cùm trượt và hai đầu gá cùng các chi tiết chặn cần thiết. Khung nhôm tự nhiên, chi tiết in một màu đen mờ, bo mép đồng nhất; đi dây dọc mặt ngoài trụ phía xa khay. Tránh đế in nguyên tấm. Tối ưu hướng in, gân gần vị trí chịu lực, chiều dày quanh vít và diện tích kẹp. Ưu tiên ê-cu kim loại tiêu chuẩn. Giữ được tải nhờ hình học và chặn cơ khí khi nới vít. Xuất một mẫu thử nhỏ cho khe lắp thanh và rãnh đổi đầu.
+
+5. Bàn giao và kiểm tra
+- camera_mount_v2.scad có bộ tham số ghi đơn vị và nguồn (đã đo / ước lượng / chọn để thiết kế), xem lắp ráp cho cả hai thiết bị, xem vùng quét và xuất riêng từng chi tiết bằng biến part. Xuất STL kín ở tư thế in; loại bỏ vật thể minh họa khỏi STL.
+- Xuất hình mặt trước, mặt bên và mặt bằng có kích thước, bảng cắt nhôm, số lượng ke/vít, trình tự lắp và các số đo cần thay trước khi đặt in. Ưu tiên dùng đoạn nhôm hoặc ke đang có.
+- Nếu chạy được slicer, báo gam từng chi tiết × số lượng, tổng gam kể cả support/brim cho cả hai đầu gá, loại vật liệu và thiết lập in. Tách tiền nhựa, nhôm, phụ kiện và phí tối thiểu của tiệm. Nếu chưa slice, ghi khối lượng và tiền in là chưa đo.
+- Kiểm tra giao nhau và độ ăn khớp ở hai đầu hành trình; nêu cách thử trên khung thật với tải giả bằng khối lượng máy, ốp, kẹp và cáp. Kiểm tra trượt, xoay và lật ở độ cao lớn nhất; sau đó xem độ dịch của bốn góc bìa trong ảnh khi motor chạy/dừng và servo gạt. Báo riêng phần đã kiểm được trên CAD, trong slicer và trên phần cứng.
+
+Trước khi chốt STL, gom vào một bảng các số đo tối thiểu: bề rộng phủ bì và cao độ mặt băng so với đế; khổ sách theo hướng chạy, độ lệch và vùng gạt NG; vị trí và kích thước mặt kê; cao độ lấy đủ bìa của mỗi camera; kích thước ngàm webcam, điện thoại có ốp, vị trí ống kính và tiết diện nhôm mua được. Có thể dựng bản tham số ngay bằng các mặc định ở trên và đánh dấu các số cần thay trước khi cắt hoặc in.

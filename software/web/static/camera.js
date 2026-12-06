@@ -6,6 +6,9 @@ const result = document.getElementById("result");
 const snapshot = document.getElementById("snapshot");
 const download = document.getElementById("download");
 const messages = {
+  "Đang tìm camera USB hoặc DroidCam": "Đang tìm camera USB hoặc DroidCam.",
+  "Đang chờ hình thay đổi từ camera": "Đang chờ hình thay đổi từ camera.",
+  "Đang kết nối camera": "Đang kết nối camera.",
   "Waiting for a fresh camera frame": "Đang chờ khung hình mới từ camera.",
   "Camera is repeating a frozen frame": "Hình ảnh camera bị đứng. Thử di chuyển sách trong khung.",
   READ_FAILED_RECONNECTING: "Mất hình camera. Đang thử kết nối lại.",
@@ -25,13 +28,13 @@ let capturing = false;
 function localMessage(message, fallback) {
   if (typeof message !== "string") return fallback;
   if (Object.hasOwn(messages, message)) return messages[message];
-  if (/^OPENING_.*_CAMERA_\d+$/.test(message)) return "Đang mở camera USB…";
+  if (/^OPENING_.*_CAMERA_\d+$/.test(message)) return "Đang mở camera…";
   if (message.startsWith("Không chạy được mô hình AI (")) {
     return "Không chạy được mô hình AI. Kiểm tra tệp mô hình và cấu hình nhãn.";
   }
   if (message.startsWith("Không tìm được duy nhất camera ")
     || message === "Đang phân loại ảnh vừa chụp"
-    || message === "Thiếu tệp mô hình. Kiểm tra đường dẫn best.pt.") {
+    || message === "Thiếu tệp mô hình. Kiểm tra đường dẫn trong station.json.") {
     return message;
   }
   return fallback;
@@ -72,6 +75,7 @@ async function refreshPreview() {
       window.location.replace("/");
       return;
     }
+    document.getElementById("liveHeading").textContent = status.camera_source || "Camera trực tiếp";
     if (status.camera) throw new Error(status.camera);
     if (!preview.getAttribute("src")) preview.src = "/api/live.mjpg";
     cameraReady = true;

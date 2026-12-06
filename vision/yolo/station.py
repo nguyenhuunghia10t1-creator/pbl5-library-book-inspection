@@ -8,13 +8,11 @@ import os
 from pathlib import Path
 import threading
 import time
-import zlib
 
 import cv2
 import numpy as np
 
 from software.inspection.settings import decide_prediction, station_defaults
-from vision.opencv.camera import CameraAdapter
 from vision.opencv.config import ROOT, load_config
 from vision.opencv.pipeline import CoverVision
 
@@ -96,7 +94,9 @@ class StationVision:
         self.settings_error = ""
         self.last_inspection_issue = None
         self.last_camera_issue = None
-        self.classifier = self.camera = self.background = self.thresholds = None
+        self.classifier = self.background = self.thresholds = None
+        self.camera_source = ""
+        self.profile_camera = cfg["camera_name"]
         self.error = ""
         self.latest = None
         self.live_jpg = b""
@@ -134,7 +134,7 @@ class StationVision:
             "geometry": geometry,
             "background": hashlib.sha256(self.background.tobytes()).hexdigest(),
             "background_shape": list(self.background.shape),
-            "camera_name": self.cfg["camera_name"],
+            "camera_name": self.profile_camera,
             "settings": station_defaults(self.cfg, self.geometry),
         }
 
@@ -147,20 +147,28 @@ class StationVision:
 
     @property
     def background_path(self):
-        name = self.cfg["camera_name"]
+        name = self.profile_camera
         if name == "DroidCam Video":
             return self.folder / "empty.png"
         camera_id = hashlib.sha256(name.encode("utf8")).hexdigest()[:16]
         return self.folder / f"empty-{camera_id}.png"
 
+    @property
+    def thresholds_path(self):
+        if self.profile_camera == self.cfg["camera_name"]:
+            return self.folder / "thresholds.json"
+        camera_id = hashlib.sha256(self.profile_camera.encode("utf8")).hexdigest()[:16]
+        return self.folder / f"thresholds-{camera_id}.json"
+
     def _load_station_profile(self):
         from software.inspection.reference import REFERENCE_PATH, REFERENCE_SHA256
 
         self.thresholds = None
-        self.classifier = Classifier(self.cfg)
+        if self.classifier is None:
+            self.classifier = Classifier(self.cfg)
         bg = self.background_path
         self.background = cv2.imread(str(bg)) if bg.is_file() else None
-        calibration = self.folder / "thresholds.json"
+        calibration = self.thresholds_path
         if not calibration.is_file() or self.settings_error:
             return
         try:
@@ -195,63 +203,52 @@ class StationVision:
             pass
 
     def _run(self):
+        cameras = None
         try:
-            from cv2_enumerate_cameras import enumerate_cameras
+            from vision.opencv.station_cameras import StationCameras
 
+            cameras = StationCameras(self.cfg, self.geometry)
+            cameras.discovery.start()
             if not self.camera_test:
-                self._load_station_profile()
-            while not self.closed.is_set():
-                devices = [
-                    d
-                    for d in enumerate_cameras(cv2.CAP_MSMF)
-                    if d.name == self.cfg["camera_name"]
-                ]
-                if len(devices) != 1:
-                    self.error = (
-                        "Không tìm được duy nhất camera " + self.cfg["camera_name"]
-                    )
-                    self.closed.wait(2)
+                self.classifier = Classifier(self.cfg)
+            previous = None
+            while not self.closed.wait(1 / 60):
+                source = cameras.poll(busy=self.work.locked())
+                if source is None:
+                    self._clear_camera(cameras.issue, cameras.frozen_since or 0.0)
+                    previous = None
                     continue
-                self.geometry.camera_index = devices[0].index
-                self.camera = CameraAdapter(self.geometry).start()
-                self._read_camera()
-                self.camera.release()
-                self.camera = None
-                self.closed.wait(1)
+                device, packet, changed = source
+                key = (packet.camera_session_id, packet.sequence)
+                if key == previous:
+                    continue
+                if previous is None or key[0] != previous[0]:
+                    self._clear_camera("Đang kết nối camera")
+                    with self.work:
+                        self.geometry.camera_index = device.index
+                        self.profile_camera = device.name
+                        if device.name not in (self.cfg["camera_name"], "DroidCam Video"):
+                            self.profile_camera = device.path or device.name
+                        if not self.camera_test:
+                            self._load_station_profile()
+                preview = jpeg(packet.image)
+                with self.frame_lock:
+                    self.camera_source = device.name
+                    self.latest, self.changed_at, self.live_jpg = packet, changed, preview
+                    self.error = ""
+                previous = key
         except Exception as exc:
             self.error = str(exc)
         finally:
-            if self.camera:
-                self.camera.release()
-            with self.frame_lock:
-                self.latest = None
+            self._clear_camera(self.error)
+            if cameras is not None:
+                cameras.close()
 
-    def _read_camera(self):
-        previous, previous_key = None, None
-        changed = 0.0
-        while not self.closed.wait(1 / 60):
-            packet, status, _ = self.camera.capture()
-            if packet is None:
-                with self.frame_lock:
-                    self.latest = None
-                self.error = status
-                if not self.camera.thread.is_alive():
-                    return
-                continue
-            key = (packet.camera_session_id, packet.sequence)
-            if key == previous_key:
-                continue
-            previous_key = key
-            fingerprint = zlib.crc32(memoryview(packet.image))
-            if fingerprint != previous:
-                # Require genuine content change, including on first opening the camera.
-                if previous is not None:
-                    changed = packet.monotonic
-                previous = fingerprint
-            preview = jpeg(packet.image)
-            with self.frame_lock:
-                self.latest, self.changed_at, self.live_jpg = packet, changed, preview
-            self.error = ""
+    def _clear_camera(self, message, changed=0.0):
+        with self.frame_lock:
+            self.camera_source = ""
+            self.latest, self.changed_at, self.live_jpg = None, changed, b""
+            self.error = message
 
     def camera_status(self):
         with self.frame_lock:
@@ -268,7 +265,8 @@ class StationVision:
     def _frame_issue(self, packet, changed):
         now = time.monotonic()
         age = now - packet.monotonic if packet else None
-        if age is None or age > self.cfg["frame_age_s"]:
+        frozen_input = packet is None and self.error == "Camera is repeating a frozen frame"
+        if not frozen_input and (age is None or age > self.cfg["frame_age_s"]):
             message = self.error or "Waiting for a fresh camera frame"
             self.last_camera_issue = self.issue(
                 "FRAME_STALE", message, age, self.cfg["frame_age_s"],

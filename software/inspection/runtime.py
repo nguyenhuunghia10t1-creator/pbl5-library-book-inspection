@@ -504,7 +504,7 @@ class Runtime:
     def invalidate_profile(self):
         self.vision.thresholds = None
         self.calibration_error = None
-        (self.folder / "thresholds.json").unlink(missing_ok=True)
+        self.vision.thresholds_path.unlink(missing_ok=True)
 
     def calibration_failure(self, code, message, remedy, **details):
         self.calibration_error = dict(code=code, message=message, remedy=remedy, **details)
@@ -630,8 +630,13 @@ class Runtime:
             if verdict == "OK":
                 self._known_book_failure(reference, route, thresholds[route], verdict)
             profile["reference"] = dict(reference, sha256=REFERENCE_SHA256, decision=verdict)
-            save_json(self.folder / "thresholds.json", profile)
-            self.vision.thresholds = thresholds
+            with self.vision.work:
+                if profile["provenance"] != self.vision.provenance():
+                    self.calibration_failure(
+                        "CALIBRATION_INPUTS", "Camera changed during validation.",
+                        "Repeat calibration with the active camera.")
+                save_json(self.vision.thresholds_path, profile)
+                self.vision.thresholds = thresholds
             return profile
         finally:
             self.busy = False
@@ -664,6 +669,7 @@ class Runtime:
             link_error=self.link_error,
             health=self.health(),
             direct_routing=bool(self.vision and self.vision.direct_routing),
+            camera_source=self.vision.camera_source if self.vision else "",
             camera=self.vision.camera_status()
             if self.vision
             else (

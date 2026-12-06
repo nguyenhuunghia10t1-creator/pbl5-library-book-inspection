@@ -1,5 +1,66 @@
 # Tiến độ phát triển
 
+## 2026-12-06 — Bản mã nguồn dùng chung cho báo cáo
+
+Nhánh `feature/pbl5-station` tập hợp mã vận hành trạm hai ESP32, cấu hình model OK/NG, gá camera V2 và tài liệu PCB. Kiểm tra trên máy phát triển đạt 85/85 test Python, 9/9 test JavaScript và kiểm tra cấu trúc kho. Bước tiếp theo là đối chiếu sơ đồ hệ thống trong báo cáo với phiên bản cả nhóm sử dụng.
+
+
+## 2026-12-06 — Rà soát bài báo IEEE Nhóm 8
+
+Đã đối chiếu `PBL5_Nhom8_IEEE_Paper_Final.docx` (SHA-256 `432FE980...5A33`) với mã nguồn, checkpoint `weights/book_defect_v23_cls.pt` và SQLite của workspace (**PASS** đọc/kiểm chứng). Phát hiện sai khác hệ thống do bài báo mô tả nhánh/repo `E:\PBL5-BookInspection` (1 ESP32 USB `COM3`, PCB 2 lớp `pbl5_main`, 3 IR, 2 MG995 `GPIO25/26`, có QR, WebSocket, 59 test), khác với `d:\smart-vision-inspection` (`feature/pbl5-station`: 2 ESP32 ESP-NOW `COM5`, 1 IR `GPIO19`, 1 MG996R `GPIO22`, bỏ QR theo D26, polling/MJPEG, 85 test Python + 9 JS). Điểm chung đã xác nhận là cùng tệp `book_defect_v23_cls.pt` (`YOLO11s-cls`, 5.445.570 tham số). Đã ghi thêm các lỗi nội tại của bài báo (diễn đạt `37/39 = 94,87%`, mẫu số `R_E(0,05)`, Hình 2 thiếu lớp đồng đáy `B.Cu`, Hình 4a gộp 3 chỉ số khác bản chất, 58 backtick `` ` ``, thứ tự trích dẫn IEEE, `[17]` sai tác giả, `[9]` chưa tra được trên Google Patents). Ngoài ra, `hardware.sqlite3` hiện có 75 lượt đến 2026-11-27 (0 lượt có `actual_route`, tăng 33 lượt so với mốc 42 lượt ngày 2026-11-26). Không sửa mã nguồn hay tệp DOCX; kiểm thử phần mềm/phần cứng trong phiên **NOT_RUN**. Việc thiết kế gá camera V2 vẫn **IN_PROGRESS**. Việc tiếp theo là chốt thống nhất kiến trúc nào làm chuẩn cho bài báo (repo nhóm hay `feature/pbl5-station`) rồi sửa các lỗi nội dung/trích dẫn trước khi nộp. [Chi tiết phiên](docs/SESSION_LOG.md#ra-soat-ieee-20261206).
+
+## 2026-11-27 — Phương án gá camera V2 cho băng xanh 150 mm
+
+Thiết kế bố trí **IN_PROGRESS**. [Sơ đồ](docs/camera-mount-v2/Khung_camera_V2.svg) và [prompt OpenSCAD V2](docs/camera-mount-v2/Prompt_OpenSCAD_V2.txt) dùng cầu hai trụ, xà nhôm và thanh chỉnh cao trung tâm cho webcam hoặc điện thoại. Người dùng xác nhận băng rộng 150 mm. Phủ bì khoảng 180 mm là ước lượng từ ảnh. Cửa 260 mm là ví dụ cho sách rộng 210 mm theo phương ngang. Đã kiểm tra phép tính và kết xuất sơ đồ. Độ rung, lắp vừa và giá in **NOT_RUN**. Việc tiếp theo là đặt cuốn sách rộng nhất tại IR1 và đánh dấu vùng quét sang khay NG trên mặt kê để chọn vị trí hai chân.
+
+## 2026-11-26 — Đối chiếu 13 lượt Direct đã lưu ở ca 32–33
+
+Nghiệm thu phân loại tại khay **IN_PROGRESS**. Từ 16:45 đến 16:53 (UTC+7), SQLite phần cứng (`data/local/station/hardware.sqlite3` cục bộ) ghi 8 lượt `COMPLETE` (4 quyết định OK, 4 NG), 4 `BOOK_MOVED` và 1 `LINK_LOST`. Cả 13 lượt đều thiếu `actual_route`. Hai ảnh bìa *Giáo trình Lắp đặt và sửa chữa máy* ở dòng 35 và 37 cho kết quả trái nhau. Đọc lại dữ liệu và ảnh **PASS**. Nguyên nhân mất tín hiệu IR1 và khay sách thực sự đi vào còn chờ đo. Việc tiếp theo là ghi các cạnh tín hiệu IR1 đồng bộ với video vị trí sách trong một ca thử Manual. [Chi tiết phiên](docs/SESSION_LOG.md#doi-chieu-ca-32-33).
+
+## 2026-11-26 — Mở trạm một lần và tự chọn camera
+
+Nhấp đúp [MO_HE_THONG.cmd](MO_HE_THONG.cmd) để mở HMI Direct. Chrome đã hiển thị luồng DroidCam thật, 640 × 480, với 12/12 ảnh khác nhau. Bấm lại launcher giữ nguyên tiến trình trạm. Kiểm thử Python 85/85 và HMI JavaScript 9/9 **PASS**. Chuyển giữa USB và điện thoại **PASS** với thiết bị giả lập. Phiên này chỉ có điện thoại, COM5 vắng, lượt sách thật **NOT_RUN**. Việc tiếp theo là cắm A4tech khi điện thoại đang phát để xác nhận HMI tự chuyển nguồn trên máy thật.
+
+## 2026-11-26 — Mở giao diện vận hành Direct
+
+HMI tại `http://127.0.0.1:8765/` trả HTTP 200. AI đã nạp và camera trả ba ảnh JPEG khác nhau. Cầu COM5 báo `RADIO_READY`. Receiver báo `FAULT / SERIAL_SESSION`, PWM 0. Lượt sách thật **NOT_RUN**. Việc tiếp theo là kiểm tra vùng IR trống, sau đó dùng nút vật lý để bật lại trạm theo hướng dẫn vận hành.
+
+## 2026-11-25 — Mô hình lắp ráp 3D của bo V2 một mặt
+
+Đã dựng [bo V2 tương tác ngoại tuyến](docs/pcb/v2-3d/Bo_V2_3D.html) và [tệp GLB](docs/pcb/v2-3d/Bo_V2.glb) từ PDF người dùng gửi. Mặt đồng, 154 vị trí chân, bốn lỗ M3 và bốn dây cầu lấy theo bản vẽ. Kiểm tra trình xem bằng Chrome và kiểm tra GLB bằng Khronos Validator **PASS**. Thân linh kiện dùng mẫu CAD tham chiếu. Bước tiếp theo là in trang 4 của PDF ở 100% và ướm ESP32 kèm cáp, BT1 và đế cầu chì thật.
+
+## 2026-11-25 — Đối chiếu PCB V2 một bo với R2
+
+V2 thuận tiện hơn để làm thủ công với một bo và bốn dây cầu mặt trên. Đã kiểm 154 pad trên cả mẫu phủ GND và mẫu chỉ đường đồng. Sau khi tính bốn dây cầu, cả hai khớp 44 mạng theo sơ đồ lắp, gồm đủ bốn tín hiệu của firmware. Hai domino 5 V bố trí ngược cực nhau trên bản vẽ. BT1 là hai lỗ cách 2,54 mm. Ướm linh kiện, thử bảo vệ nguồn và thử tải **NOT_RUN**. Bước tiếp theo là in trang 4 của V2 ở 100% để ướm ESP32 cùng cáp USB, nút và đế cầu chì. [Chi tiết đối chiếu](docs/SESSION_LOG.md#pcb-v2-doi-chieu).
+
+## 2026-11-25 — Bàn giao PCB R2 để in thủ công
+
+Đã xuất [mẫu đồng A4](docs/pcb/receiver-r2/01_Dong_ui_A4.pdf), [dưỡng khoan](docs/pcb/receiver-r2/02_Uom_khoan_A4.pdf), [hướng dẫn và BOM](docs/pcb/receiver-r2/03_Lap_day_va_bang_mua.pdf) và [mô hình 3D](docs/pcb/receiver-r2/04_Mo_hinh_3D.html). Hai hàng socket 25,40 mm theo số đo người dùng. Kiểm tra hình học và kết nối trên PDF **PASS**. Chưa có bản in vật lý hoặc phép thử tải M7. Bước tiếp theo là in dưỡng 02 ở 100%, đo hai thước và ướm linh kiện thật.
+
+## 2026-11-25 — Chọn phương án vẽ lại PCB băng tải
+
+Đã đối chiếu đề xuất Gemini với firmware và kết quả rà bản in. Phương án cho bản vẽ mới giữ J3/J4, bốn GPIO hiện hành và băng một chiều, chừa IR2/IR3/servo 2. Dùng nhánh nguồn riêng cho motor, servo và logic. Đo sụt áp và thử linh kiện **NOT_RUN**. Việc tiếp theo là nhận dạng module BTS7960 đang lắp để chọn nguồn VCC và mức điều khiển. [Quyết định thiết kế](docs/DECISIONS.md#phương-án-vẽ-lại-pcb-receiver-ngày-2026-11-25).
+
+## 2026-11-25 — Rà bản in PCB cho ESP32 băng tải
+
+Đã kiểm tra PDF `esp32_pcb_in_chuan_1ti1_A4.pdf`. Tỷ lệ trong tệp và bốn đường điều khiển khớp firmware **PASS**. Gần CAMBIEN1 có khe 3V3–GND khoảng 0,25 mm. Vùng ăng-ten nằm trong bo đế, nguồn logic BTS7960 nối cố định vào 3V3. Chế tạo **BLOCKED**, đo bản in, linh kiện và nguồn tải thật **NOT_RUN**. Việc tiếp theo là in trang 4 ở 100% và ướm đúng ESP32 của băng tải. [Chi tiết kiểm tra](docs/SESSION_LOG.md#pcb-a4-20261125).
+
+## 2026-11-25 — Webcam A4tech có hình trở lại
+
+Windows vẫn liệt kê A4tech. HMI báo `FRAME_FROZEN` và ảnh trực tiếp trả 204 trước khi kiểm tra. Sau khi nhả camera để thử đọc và mở lại Direct, 12/12 ảnh preview trả HTTP 200, khác nhau, 640×480. Xem trước **PASS** trong lần đo. Receiver vẫn báo `RADIO_FRAME`, PWM 0. Lượt sách thật **NOT_RUN**. Tiếp theo là truy nguyên lỗi khung ESP-NOW.
+
+## 2026-11-25 — Mở giao diện để thử trạm
+
+Mở trang vận hành Direct tại cổng 8765, HTTP **PASS**. Trong lúc theo dõi, receiver nối lại qua COM5 và báo `OFF/STARTUP`, PWM 0. Ở lần đọc sau khi kết nối, IR báo có vật cản và HMI báo khung hình đứng. Sau đó receiver trở lại `FAULT/RADIO_FRAME`, IR trống, PWM 0, COM5 vẫn trả lời. Thử lượt sách thật **NOT_RUN**. Tiếp theo là truy nguyên lỗi khung ESP-NOW tái diễn.
+
+## 2026-11-25 — Kiểm tra liên kết USB và ESP-NOW
+
+Liên kết COM5 qua ESP32 cầu nối đến ESP32 băng tải **PASS** trong 12 giây. GET `/api/status` quan sát 41 mã phản hồi PING khác nhau, cùng phiên khởi động của receiver, không thấy lỗi kết nối trong 142 lần đọc. Receiver vẫn báo `FAULT/RADIO_FRAME`, IR có tín hiệu vật cản và PWM 0. Kiểm tra vận hành băng tải **NOT_RUN**. Tiếp theo là để trống IR và kiểm tra lỗi có tái diễn sau khi khởi động lại receiver.
+
+## 2026-11-25 — Thay mô hình phân loại của trạm
+
+Trạm dùng `weights/book_defect_v23_cls.pt`, nhãn gốc OK/NG, ảnh đầu vào 640 px. Đã giữ `weights/best.pt` để quay lại nếu cần. Nạp mô hình và suy luận qua API với ảnh tham chiếu **PASS**. Ảnh rách IMG_7 bị đoán OK 83,2% (**FAIL** trên ảnh này). Đã khởi động lại Direct tại cổng 8765. Thử camera và băng tải với mô hình mới **NOT_RUN** vì dịch vụ chưa nhận webcam A4tech và COM5. Việc tiếp theo là thử một cuốn OK và một cuốn NG đã biết nhãn bằng trang thử camera.
+
 ## 2026-11-25 — Bàn giao mã nguồn cho nhóm
 
 Nhánh `feature/pbl5-station` chứa giao diện vận hành, mô phỏng, firmware USB/ESP-NOW và notebook Colab. README có lệnh cài đặt và hash của mô hình vận hành để đối chiếu khi chia sẻ nội bộ. Bước tiếp theo là chạy mô phỏng trên máy thành viên.

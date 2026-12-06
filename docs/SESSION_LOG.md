@@ -540,3 +540,108 @@ Dataset361 ảnh và manifest/attribution/SHA256SUMS đã phát hành: https://g
 
 - Chuẩn bị nhánh `feature/pbl5-station` cho repo nhóm. Tài liệu chạy Windows có lệnh cài Python, cách mở mô phỏng và hash của mô hình vận hành.
 - Tệp ghép cặp ESP-NOW, cơ sở dữ liệu, ảnh camera, môi trường Python và trọng số được lưu riêng.
+
+## 2026-11-25 — Phiên 4 — Thay checkpoint phân loại tại trạm
+
+- Cài `weights/book_defect_v23_cls.pt` theo yêu cầu. SHA-256 `d93e605f0f842b2efc7f2699251920a23ab7eb78a091a723081da16f879bfbcf`. Ultralytics đọc được hai nhãn NG/OK và cấu hình checkpoint 640 px. Giữ checkpoint cũ `weights/best.pt`.
+- Kiểm tra `inspect_reference` và `POST /api/capture` bằng ảnh IMG_7 đưa vào như khung hình thử. Cả hai nạp mô hình và suy luận **PASS**. API trả đúng checksum. Nhãn thực tế NG, dự đoán OK (0,83218), phân loại ảnh tham chiếu **FAIL**. Direct dùng top-1 nên kết quả này vẫn là OK.
+- `python -B -m unittest discover -s tests -q`: 81 PASS. `node --test tests/web/station_ui.test.js`: 9 PASS. `python -B scripts/check_repository.py`: PASS. Khởi động lại `python -B -m software.web --direct --no-browser`, trang trả HTTP 200. Đọc `/api/status` sau khi nạp mô hình, dịch vụ chưa nhận camera A4tech và COM5. Kiểm tra trên camera thật và băng tải **NOT_RUN**. Tiếp theo là thử một cuốn OK và một cuốn NG đã biết nhãn bằng trang thử camera.
+
+## 2026-11-25 — Phiên 5 — Kiểm tra liên kết ESP-NOW
+
+- Lúc 20:19:08 +07:00, Windows nhận USB CP210x ở COM5, HMI nhận cầu nối `RADIO_READY`. Lấy mẫu GET `/api/status` trong 12 giây bằng heartbeat sẵn có của HMI. 41 mã phản hồi PING khác nhau, một phiên khởi động receiver, không thấy lỗi liên kết trong 142 lần đọc. Tuổi telemetry lớn nhất quan sát được là 313 ms. Kết quả này đo lượt phản hồi nhìn thấy qua API. Bằng chứng cục bộ: `data/local/station/espnow-check-20261125-201908.json`.
+- Receiver lưu lỗi `FAULT/RADIO_FRAME` lúc 20:18:50 +07:00. Trong lần đo, receiver báo IR có vật cản và PWM 0. Firmware dùng mã này khi khung chờ xử lý quá 250 ms hoặc không qua kiểm tra hợp lệ. Chưa xác định điều kiện nào đã xảy ra. Kiểm tra liên kết **PASS**, vận hành băng tải **NOT_RUN**. Tiếp theo là để trống IR và kiểm tra lỗi có tái diễn sau khi khởi động lại receiver.
+
+## 2026-11-25 — Phiên 6 — Mở giao diện cho người vận hành thử
+
+- GET trang vận hành HTTP 200, đúng chế độ hardware/Direct. Mở trình duyệt Windows. Ban đầu COM5 timeout và camera đang mở, sau đó receiver nối lại, báo `OFF/STARTUP` và PWM 0. Lần đọc ngay sau khi nối lại ghi IR có vật cản, HMI báo khung hình đứng và `GET /api/live.jpg` trả 204.
+- Không gửi lệnh vận hành từ phiên này. Kiểm tra lượt sách thật **NOT_RUN**. Bước tiếp theo là kiểm tra hình trực tiếp có thay đổi trước khi nhấn Start.
+
+- Lần đọc cuối: COM5 vẫn kết nối, receiver lại báo `FAULT/RADIO_FRAME`, IR trống, PWM 0. Camera vẫn báo khung hình đứng. Việc cần xử lý tiếp theo là lỗi khung ESP-NOW tái diễn.
+
+## 2026-11-25 — Phiên 7 — Kiểm tra webcam A4tech không hiện ảnh
+
+- Windows và danh sách Media Foundation/DirectShow nhận đúng webcam A4tech. HMI báo `FRAME_FROZEN` và `/api/live.jpg` trả 204. Nhật ký OpenCV có lỗi đọc Media Foundation. Thử đọc riêng khi băng tải dừng: MSMF hết thời gian, DirectShow báo lỗi OpenCV lúc cấu hình.
+- Sau khi mở lại dịch vụ Direct với cấu hình cũ, HMI hết báo lỗi camera. Đọc 12 ảnh `/api/live.jpg` cách nhau 250 ms: 12 HTTP 200, 12 ảnh JPEG khác nhau, đều 640×480, preview **PASS** trong lần đo. Chưa xác định nguyên nhân gốc của lần mất hình. COM5 vẫn nhận phản hồi, receiver báo `FAULT/RADIO_FRAME`, IR trống, PWM 0. Tiếp theo là truy nguyên lỗi khung ESP-NOW.
+
+<a id="pcb-a4-20261125"></a>
+
+## 2026-11-25 — Phiên 8 — Kiểm tra bản in PCB của receiver băng tải
+
+- Tệp được rà là `esp32_pcb_in_chuan_1ti1_A4.pdf`, SHA-256 `1241B8D9B39E6E8011D1E1DC7502F25BEF2B56347975DEE4203EB22DE9A01808`. Dùng `Get-FileHash`, Python với `pdfplumber.open` để đo vector, `pypdfium2.PdfDocument` để kết xuất và `cv2.connectedComponentsWithStats` để lần đường đồng theo 127 tâm lỗ. Không dùng kết quả của bản PCB khác để nghiệm thu tệp này.
+- Hình học trong PDF **PASS**. Bốn trang A4, thước ngang 100,00 mm, khung bo 75,18 × 79,53 mm, hai hàng socket cách tâm 25,40 mm và bước danh nghĩa 2,54 mm. Hai bản ở trang 2 có cùng hình học đồng với trang 1 trong sai số tọa độ PDF dưới 0,001 mm.
+- Trang 1 và 3 đều có 40 nhóm đồng chạm pad trước khi lắp dây cầu, trong đó có một nhóm GND nối đủ 25 pad. Đối chiếu nhãn bằng trang 4 và `rg` trong [firmware receiver](../firmware/esp32/src/main.cpp), xác nhận bốn đường GPIO18 → RPWM, GPIO19 → CAMBIEN1, GPIO22 → SERVO1 và GPIO23 → BT1. Điểm cấp 5 V ở J5 tách khỏi VIN, hai nửa 3V3 cần dây cầu mặt trên. Kết quả kiểm tra đường đồng trong PDF **PASS** cho các kết nối này.
+- Khe giữa đường 3V3 và GND ngay dưới CAMBIEN1 xấp xỉ 0,25 mm. Vùng ăng-ten đánh dấu trên trang 4 nằm trong bo đế, bản phủ GND có đồng bên dưới. VCC và cả hai chân EN của BTS7960 nối cố định 3V3, cần đối chiếu đúng phiên bản module. Chưa đo dòng và sụt áp nhánh J5–servo khi gạt. Chế tạo **BLOCKED**. In giấy, ướm chân, thử ăn mòn, đo điện và thử tải **NOT_RUN**. Việc tiếp theo là in trang 4 ở Actual Size 100%, đo thước và ướm bốn góc ESP32 khi USB hướng lên.
+
+<a id="chon-pcb-20261125"></a>
+
+## 2026-11-25 — Phiên 9 — Chọn phương án PCB từ đề xuất Gemini
+
+- Đọc đề xuất bằng `Get-Content`. Dùng `rg` đối chiếu bốn GPIO, PWM và đầu vào trong [main.cpp](../firmware/esp32/src/main.cpp), yêu cầu đầu nối và nguồn trong [hồ sơ PCB](pcb/FLUX_READY_PROMPT.md). Bản dán mô tả 2 MG995 và 3 FC-51. Dự án ghi MG996R ở cơ cấu hiện hành. Phiên này chỉ nhận được văn bản, chưa đối chiếu ảnh hay nhãn thực tế.
+- Đã chọn giữ J3/J4 và pinout, động cơ một chiều, cổng mở rộng có sẵn, nguồn logic và servo dùng hai buck riêng, ngắt nguồn ngoài khi nạp USB. [Datasheet SB560](https://www.vishay.com/docs/88721/sb520.pdf) công bố sụt áp theo điều kiện tải. [Hướng dẫn BTS7960 DRV-1012](https://www.handsontec.com/dataspecs/module/BTS7960%20Motor%20Driver.pdf) ghi VCC 5 V và mức điều khiển 3,3–5 V cho phiên bản đó. [Espressif](https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32/esp32-devkitc/user_guide.html) quy định các cách cấp nguồn cho DevKitC V4 loại trừ nhau.
+- Kết quả chọn phương án đã ghi trong [DECISIONS.md](DECISIONS.md#phương-án-vẽ-lại-pcb-receiver-ngày-2026-11-25). Chưa vẽ PCB ở phiên này. Đo nguồn M7, thử reset và kiểm tra hình học trên đồ thật **NOT_RUN**. Việc tiếp theo là đọc mã bo, mã IC đệm và nhãn giắc của BTS7960 đang lắp.
+
+## 2026-11-25 — Phiên 10 — PCB R2, bảng mua hai cửa hàng và mô hình 3D
+
+- Người dùng xác nhận đã đo hai hàng chân ESP32 cách tâm 25,40 mm. Đọc phản hồi Gemini và đối chiếu firmware. Nguồn 12 V chia motor và bo DC bảo vệ hai buck. Receiver có 4 shunt đổi dây, đủ hai hàng mở rộng và bộ đệm BC547B cho PWM. Giữ cấu hình SEL và ENA mở trước khi xác định VCC của module thực.
+- Đối chiếu 18 dòng ở [bảng mua, trang 6](pcb/receiver-r2/03_Lap_day_va_bang_mua.pdf) với từng trang sản phẩm của Nguyễn Hiền và Spider. Tổng theo đơn vị mua 88.100 đồng, trong đó 53.100 đồng tại Nguyễn Hiền và 35.000 đồng tại Spider. Phíp, buck logic và vật tư trên bo đã tính. Dây, bộ nguồn, buck servo và các cơ cấu đã có được dùng lại. Spider niêm yết giá, chưa xác nhận tồn tại quầy.
+- Chạy `route.py --order 16`, `print_board.py` và `verify_pdf.py`. Bo RX có 173 pad hàn, 105 đường đồng, 10 cầu dây, khe nhỏ nhất 0,6701 mm. Bo DC có 11 pad, 8 đường đồng, 0 cầu, khe nhỏ nhất 0,64 mm. Đọc lại mẫu ủi ở 20 pixel/mm: 61 và 4 nhóm đồng nguyên bản, sau khi nối cầu có đúng 51 và 4 mạng. Kiểm tra chập/hở theo thiết kế **PASS**. [Biên bản máy và hash PDF](pcb/receiver-r2/verification.json).
+- Đã kết xuất và xem các trang A4, xác minh đủ 18 URL BOM trong PDF. Chrome headless đã mở [HTML ngoại tuyến](pcb/receiver-r2/04_Mo_hinh_3D.html), xoay bằng kéo chuột, lật mặt, bật/tắt module và dây, đổi bo và đọc chân QP **PASS**. Chiều cao minh họa, chưa kiểm cơ khí trên khung.
+- In giấy, ướm chân, đo sụt áp, kiểm xung 20 kHz ở giắc driver, thử motor/servo và liên lạc trên bo mới **NOT_RUN**. Bước tiếp theo là in [dưỡng 02](pcb/receiver-r2/02_Uom_khoan_A4.pdf) ở 100%, kiểm X/Y và ướm ESP32, domino, nút, tụ trước khi ủi.
+
+<a id="pcb-v2-doi-chieu"></a>
+
+## 2026-11-25 — Phiên 11 — So sánh bản V2 do người dùng gửi với PCB R2
+
+- PDF được rà là `esp32_pcb_v2_in_thu_cong_1ti1_A4.pdf`, SHA-256 `A9C911CB9AC6F55511BD4DAB555BDEB46DCF8A139A4E05B58BB71CF94B647EDD`. Đã đọc và kết xuất cả năm trang bằng Python với pdfplumber và PDFium. Khung bo 142 × 88 mm, thước ngang 100,00 mm, hai socket cách tâm 25,40 mm, bước chân 2,54 mm. Khe hình học giữa các pad header đường kính 1,84 mm là 0,70 mm. V2 có bốn cầu mặt trên, R2 có mười cầu trên bo RX. Chưa đo bản in giấy.
+- Dùng `cv2.connectedComponents` trên ảnh 25 pixel/mm ở 154 pad mỗi mẫu. Trang 1 có 47 nhóm đồng chạm pad, trang 3 có 48 nhóm. Sau khi tính JMP1–JMP4, cả hai thành 44 mạng. So tất cả các cặp pad với mạng dự kiến từ trang lắp và pinout, số cặp sai là 0. JMP1 nối hai phần mass trên trang 3. Đường GPIO22 tới servo 1 cần cả JMP2 và JMP3. GPIO18 tới RPWM, GPIO19 tới IR1 và GPIO23 tới BT1 khớp [firmware](../firmware/esp32/src/main.cpp#L11). PCB V2 nối trực tiếp các tín hiệu mặc định, đổi GPIO sau lắp ít thuận tiện hơn so với các shunt tín hiệu ở R2.
+- Hai domino vào có thứ tự +/- ngược nhau. D1/D2 là diode mắc song song ngược với rail sau cầu chì, đầu vạch về dương. Cần phối hợp đặc tuyến cầu chì, dòng giới hạn của buck và sức chịu của diode. Không thể kết luận khả năng bảo vệ từ trị số 5 A và mã 1N5408. [Datasheet Vishay](https://www.vishay.com/docs/88516/1n5400.pdf). Qua JMP4, chân 5 V của JP_BTS_V nối VIN phía ESP32 của JP_5V. Khi cắm USB và DevKit có áp ở VIN, chỉ rút JP_5V vẫn có thể cấp logic BTS. Khi bảo trì, ngắt 12 V motor và rút JP_EN cùng JP_5V. BT1 có hai lỗ cách 2,54 mm. Vỏ USB vẽ lùi khoảng 22 mm từ mép bo, cần ướm cáp thực.
+- Cộng 13 dòng giá trang 5 được 61.000–72.000 đồng, chưa kể phíp và nút. Hai nhánh 5 V cùng mass trên PCB. Điện áp khi servo gạt, nhiễu và khả năng giữ liên lạc **NOT_RUN**. Việc tiếp theo là in trang 4 ở 100% và ướm các chi tiết thực tế trước khi chuyển mực.
+
+## 2026-11-25 — Phiên 12 — Mô hình 3D từ PDF V2 một bo
+
+- Dùng `source/prepare.py` đọc PDF V2 có SHA-256 ghi ở phiên 11, lấy khung 142 × 88 mm, 154 tâm pad, 4 lỗ M3, hình đồng từ trang 1 và lắp các dây cầu theo trang 4. Bo có socket cách nhau 25,40 mm. [Mã dựng mô hình](pcb/v2-3d/source/assembly.js).
+- Chuyển 13 model vỏ linh kiện từ [KiCad 3D](https://github.com/KiCad/kicad-packages3D), gồm hàng chân, socket, WROOM, DO-201AD, điện trở, tụ và đế PTF78. Dựng thân DevKit theo [kích thước Espressif](https://dl.espressif.com/dl/schematics/esp32_devkitc_v4_dimensions.pdf) và domino theo [mẫu KF301 Nguyễn Hiền](https://dientunguyenhien.vn/show/604). Minh họa đế hở với ống 5 × 20 mm, nắp jumper gài một chân, BT1 dùng giắc nút ngoài, phíp dày 1,6 mm, trụ M3 cao 6 mm. Đế tham chiếu bước 22,60 mm so với 22,86 mm trên PDF. Mức khớp cơ khí của linh kiện đang cầm **NOT_RUN**.
+- `build.py` đóng gói [trình xem HTML](pcb/v2-3d/Bo_V2_3D.html). `export.py` chạy Chrome qua CDP, kiểm tra kéo xoay, mặt trên/mặt dưới, ẩn ESP32, dây, chú thích và nắp, chọn domino, kích thước màn hình hẹp. Xuất [ảnh mặt linh kiện](pcb/v2-3d/V2_mat_linh_kien.png), [ảnh mặt hàn](pcb/v2-3d/V2_mat_han.png) và [GLB](pcb/v2-3d/Bo_V2.glb). Đọc lại GLB xác nhận tỷ lệ mm sang mét, 43 nhóm và 4 ảnh nhúng. Khronos glTF Validator báo 0 lỗi, 0 cảnh báo, 60.234 tam giác. Bước tiếp theo là ướm trang 4 với ESP32 kèm cáp, nút và đế cầu chì thật.
+
+## 2026-11-26 16:43 +07:00 — Mở trạm Direct
+
+- Chạy `.venv-inspection\Scripts\python.exe -m software.web --direct --no-browser` rồi mở `http://127.0.0.1:8765/` bằng trình duyệt mặc định. `GET /` trả 200. `GET /api/status` xác nhận `hardware`, `direct_routing=true`, COM5 và `RADIO_READY`.
+- Sau khi AI và A4tech khởi tạo, `health` và `camera` hết báo lỗi. Ba lần đọc `/api/live.jpg` cách nhau khoảng 450 ms cho ba ảnh có SHA-256 khác nhau. Kiểm tra HMI và ảnh trực tiếp **PASS**. Receiver báo `FAULT / SERIAL_SESSION`, PWM 0. Lượt sách thật **NOT_RUN**. Tiếp theo là xác nhận vùng IR trống rồi dùng nút vật lý để bật lại trạm.
+
+## 2026-11-26 — Phiên 2 — Tự chọn webcam ngoài hoặc điện thoại
+
+- Trước nâng cấp, A4tech từng trả HTTP 204 ở cả tám mẫu với `FRAME_FROZEN`. Mở lại Direct lấy được 20/20 JPEG khác nhau ở 640 × 480. Đây là phép thử webcam với phần mềm cũ.
+- Thêm [MO_HE_THONG.cmd](../MO_HE_THONG.cmd), chọn nguồn theo khung hình thay đổi và hiển thị tên nguồn trên HMI. Thử USB trước điện thoại, bỏ qua webcam tích hợp của máy, dò lại thiết bị trong lúc chạy và giữ hồ sơ hiệu chuẩn theo camera.
+- Chạy `python -B -m unittest discover -s tests -q` trong môi trường trạm (85/85), `node --test tests/web/station_ui.test.js` (9/9) và `python scripts/check_repository.py` **PASS**. Test dùng frame tổng hợp cho tình huống cắm/rút, ảnh đóng băng, chuyển về điện thoại và trì hoãn đổi nguồn ưu tiên khi đang suy luận.
+- Khởi động bằng launcher, mở HMI trong Chrome, xác nhận ô xem trước hiển thị `DroidCam Video` qua `/api/live.mjpg` với kích thước tự nhiên 640 × 480. Đọc `/api/live.jpg` 12 lần cho 12 JPEG khác SHA-256. Gọi lại `MO_HE_THONG.cmd --no-browser` giữ cùng PID lắng nghe cổng 8765. Không có USB A4tech hoặc cổng COM5 trong lần kiểm tra này. Chuyển hai nguồn thật và lượt sách thật **NOT_RUN**. Bước tiếp theo là cắm A4tech trong khi điện thoại đang phát và theo dõi tên nguồn trên HMI.
+
+<a id="doi-chieu-ca-32-33"></a>
+
+## 2026-11-26 — Phiên 3 — Kiểm tra lại dữ liệu ca Direct 32–33
+
+- Dùng Python `sqlite3` mở `hardware.sqlite3` và `hardware-manual.sqlite3` với `mode=ro`. Chạy `SELECT shift, status, verdict, count(*) FROM jobs WHERE date(created,'+7 hours')='2026-11-26' GROUP BY shift, status, verdict`. Ca 32–33 có 13 lượt, từ 16:45:00 đến 16:53:31 giờ Việt Nam. Có 8 `COMPLETE` (4 quyết định OK, 4 NG), 4 `FAULT/BOOK_MOVED` và 1 `UNCONFIRMED/LINK_LOST`. Trong toàn bộ 42 lượt hardware và 47 lượt manual, số lượt ghi giá trị ở `actual_route` bằng 0.
+- Xem 8 ảnh `raw` còn lưu trong hai ca. Dòng SQLite 35 và 37 cho thấy cùng mẫu bìa *Giáo trình Lắp đặt và sửa chữa máy*, lần lượt nhận OK 59,29% và NG 73,66%, cách nhau 20 giây. Trung vị thời gian suy luận của 8 ảnh là 191,3 ms. Khay đến và nhãn chất lượng đã kiểm bằng tay của hai lượt là `N/A` vì thiếu quan sát được ghi nhận.
+- Đối chiếu `rg -n 'BOOK_MOVED|clearLongEnough|station\.ir' firmware/esp32/include`. `RUN` nhận tín hiệu chiếm chỗ từ một lần đọc. Trong `WAIT_AI`, `tick()` yêu cầu trống liên tục 180 ms để báo `BOOK_MOVED`. Khi nhận `RESULT` lần đầu, [giao thức của receiver](../firmware/esp32/include/usb_station.h) kiểm tra IR trước `applyVerdict` và có thể báo `SERIAL_JOB`. SQLite không lưu thời lượng xung. Đọc lại dữ liệu và firmware **PASS**. Đo tín hiệu IR1 tại trạm **NOT_RUN**. Việc tiếp theo là ghi các cạnh IR1 đồng bộ với video vị trí sách trong một ca thử Manual.
+
+## 2026-11-27 — Phiên 1 — So sánh giá một, hai và bốn trụ
+
+- Người dùng xác nhận mặt băng xanh rộng 150 mm. Ảnh chụp nghiêng gợi ý phủ bì phần khung nhìn thấy khoảng 180 mm; tiết diện hai biên và vị trí bắt vít chờ đo. Đề xuất cầu hai trụ trên đế tháo rời, một thanh trượt trung tâm để chỉnh cao. Nếu đường sang khay NG vướng, cần kiểm tra khả năng dời cầu hoặc chuyển sang gá một bên.
+- Tạo [sơ đồ hai hình chiếu](camera-mount-v2/Khung_camera_V2.svg) và [prompt thiết kế](camera-mount-v2/Prompt_OpenSCAD_V2.txt). Dùng Python kiểm tra XML, các kích thước minh họa và Chrome headless kết xuất SVG 1100 × 700. Cửa lọt lòng 260 mm ứng với sách ngang 210 mm, lệch tâm 10 mm và khe còn lại 15 mm mỗi bên. Cùng điều kiện với chiều ngang 297 mm cho cửa 347 mm. Kiểm tra tính toán **PASS**.
+- Khối lượng nhựa, chi phí, độ rung và lắp vừa thực tế là N/A vì chưa có STL đã slice hoặc khung thử. Việc tiếp theo là đặt cuốn sách rộng nhất tại IR1 và đánh dấu vùng quét sang khay NG trên mặt kê để chọn vị trí hai chân.
+
+<a id="ra-soat-ieee-20261206"></a>
+
+## 2026-12-06 — Phiên 1 — Rà soát bài báo IEEE (`PBL5_Nhom8_IEEE_Paper_Final.docx`)
+
+- Đối chiếu `PBL5_Nhom8_IEEE_Paper_Final.docx` (1.647.018 byte, SHA-256 `432FE980DD70F29D71FF3A842DDDAB9534BE073D226EF1C9877838101B575A33`) với nhánh `feature/pbl5-station` (commit `0d4f53f`, có thay đổi chưa commit từ các phiên trước), `firmware/esp32`, `configs/station.json`, `weights/`, `docs/DAMAGED_BOOKS_RUN1_ANALYSIS.md` và `data/local/station/*.sqlite3` (`mode=ro`).
+- Sao chép tệp DOCX sang thư mục scratch tạm để giải nén OOXML, đọc đủ 211 đoạn, 21 bảng, 5 hình PNG (300 DPI), `styles.xml` và tính lại toán học/Wilson CI/AHP/thứ tự trích dẫn (**PASS**). Không sửa mã nguồn, trọng số hay tệp DOCX gốc. Unit test, webcam và phần cứng: **NOT_RUN**.
+- Xác nhận metadata `weights/book_defect_v23_cls.pt` (11.025.922 byte, SHA-256 `d93e605f0f842b2efc7f2699251920a23ab7eb78a091a723081da16f879bfbcf`): là `yolo11s-cls.pt` (5.445.570 tham số, AdamW, `lr0=0.00025`, `weight_decay=0.005`, `dropout=0.3`, `imgsz=640`, `batch=8`, `epochs=80`, `seed=42`, train `2026-11-25T17:32:17+07:00`, `train_metrics`: `accuracy_top1=0.94872`, `val/loss=0.24023`), đường dẫn nguồn `E:\PBL5-BookInspection - Copy\...`. Giải thích việc bài báo khớp một repo khác của nhóm thay vì `d:\smart-vision-inspection`.
+- Sai khác hồ sơ phát hiện khi đọc SQLite (`mode=ro`): `hardware.sqlite3` hiện có **75 lượt** (`2026-11-23` đến `2026-11-27 10:32:43`, thêm 33 lượt ngày `2026-11-27` so với mốc 42 lượt ghi ngày `2026-11-26`); `actual_route` vẫn `0/75` (và `0/47` ở `hardware-manual.sqlite3`). Trong 35 lượt dùng `d93e605f0f84`, `inference_ms` là 106,6–484,9 ms (trung vị 190,2 ms).
+- Các lỗi trọng yếu trong DOCX: (1) lệch toàn bộ kiến trúc phần cứng/firmware/phần mềm với `d:\smart-vision-inspection`; (2) nhầm diễn đạt `37/39 (94,87%)` là kết quả của vùng từ chối `[0,25; 0,45)` (Bảng XIII, Mục V-A) trong khi Bảng XV cho `36/39` đúng cứng, `36/37` đúng trên tập chấp nhận, `38/39` an toàn; (3) nhầm mẫu số ở diễn giải `R_E(0,05) ≈ 9,49%` (`90,5%` là tổng lưu lượng sách trả gồm cả `0,26%` NG lọt, còn sách OK tự động là `95,0%`); (4) thiếu giải thích việc `book-defect-v23` thiếu `book_id` và `IMG_7` bị đoán OK `83,2%` (`p_ng = 0,168 < 0,25`); (5) Hình 2 chỉ xuất lớp `F.Cu` (thiếu `B.Cu`) và chữ vàng trên nền trắng khó đọc; Hình 4a gộp chung `AP50–95`, `mAP50` và `Accuracy` cùng đường `O1 = 90%`; (6) trích dẫn sai thứ tự IEEE (`[9]`, `[20]`, `[16]→[14]`, `[22]`, `[24]` nhảy trước), `[17]` sai chữ cái đầu & thiếu 6/11 tác giả, `[9]` (`CN117788860A`) không tra cứu được trên Google Patents; (7) còn sót 58 ký tự backtick `` ` ``, thiếu `)` ở `P(not_ok_nang ≥ 0,50`, dấu `!` ở Mục IV-A2, `oMath = 0`, Tóm tắt 466 từ (~15.816 từ toàn bài), `D1–D4`/`D6` không định nghĩa.
+- Việc tiếp theo: thống nhất với nhóm nguồn chuẩn cho bài báo (`E:\PBL5-BookInspection` hay `feature/pbl5-station`) rồi sửa các lỗi mục (2)–(7); công việc thực hành gá camera V2 trong repo vẫn giữ `IN_PROGRESS`.
+
+## 2026-12-06 — Phiên 2 — Đồng bộ mã nguồn làm báo cáo
+
+- Nhánh bàn giao là `feature/pbl5-station`. Model được chia sẻ riêng theo README. Bản vẽ gá camera và tài liệu PCB nằm trong `docs/`.
+- Chạy `python -B -m unittest discover -s tests -q` (85/85), `node --test tests/web/station_ui.test.js` (9/9) và `python scripts/check_repository.py` (PASS). Chạy thử trạm vật lý trong phiên này là NOT_RUN.

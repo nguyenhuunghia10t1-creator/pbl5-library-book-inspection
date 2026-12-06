@@ -6,6 +6,8 @@ A book stops at the IR sensor while a Windows PC inspects its cover. An OK book 
 
 ## Run on Windows
 
+Double-click [MO_HE_THONG.cmd](MO_HE_THONG.cmd) to open the Direct sorting station, its operator screen and the installed DroidCam Client. The station prefers a USB webcam with changing frames, then a connected phone via DroidCam. The preview heading shows the active camera. Press the physical Start button when the conveyor is ready.
+
 Open one launcher at a time. Both boards in the installed pair already have their role-specific firmware.
 
 | To try | Launcher | What decides OK/NG |
@@ -16,7 +18,7 @@ Open one launcher at a time. Both boards in the installed pair already have thei
 | Direct OK/NG sorting | [DirectSorting.cmd](scripts/windows/DirectSorting.cmd) | Highest model class on the frame captured after the IR stop |
 | Calibrated sorting | [InspectBooks.cmd](scripts/windows/InspectBooks.cmd) | Model after the known-book checks pass |
 
-For a new PC, install Python 3.11, create `.venv-inspection`, install `requirements-inspection.txt` and supply the trained classifier at `weights/best.pt`. The compatible model path, class mapping and image size are configurable in [station.json](configs/station.json). See the [setup guide](docs/INSPECTION_STATION.md).
+For a new PC, install Python 3.11, create `.venv-inspection`, install `requirements-inspection.txt` and supply the trained classifier at `weights/book_defect_v23_cls.pt`. The compatible model path, class mapping and image size are configurable in [station.json](configs/station.json). See the [setup guide](docs/INSPECTION_STATION.md).
 
 ## Set up on another Windows PC
 
@@ -28,7 +30,7 @@ py -3.11 -m venv .venv-inspection
 & ./scripts/windows/SimulateBooks.cmd
 ```
 
-The simulator can run a manually selected OK or NG cycle without an ESP32, a camera, or a model. For camera testing or automatic sorting, obtain the team's classifier through a private channel and place it at `weights/best.pt`. Verify it with `Get-FileHash weights/best.pt`. The installed two-class checkpoint has SHA-256 `662e543e1d29538f799a444583682d9f80bce7ad7e5c5f0e4fb67aa42bf0c357`. For a different camera, update the device name in [station.json](configs/station.json). For physical operation, follow the [connection guide](docs/INSPECTION_STATION.md) to select the actual COM port and configure the radio bridge.
+The simulator can run a manually selected OK or NG cycle without an ESP32, a camera, or a model. For camera testing or automatic sorting, obtain the team's classifier through a private channel and place it at `weights/book_defect_v23_cls.pt`. Verify it with `Get-FileHash weights/book_defect_v23_cls.pt`. The installed two-class checkpoint has SHA-256 `d93e605f0f842b2efc7f2699251920a23ab7eb78a091a723081da16f879bfbcf`. For a different camera, update the device name in [station.json](configs/station.json). For physical operation, follow the [connection guide](docs/INSPECTION_STATION.md) to select the actual COM port and configure the radio bridge.
 
 The [Colab notebook](vision/yolo/train_book_defect_v23_colab.ipynb) documents how to train a two-class classifier on the book-defect-v23 dataset.
 

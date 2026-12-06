@@ -148,6 +148,9 @@ const messages = {
   "Inspection requested a hold.": diagnostics.INSPECTION_HOLD[0],
   "Manual decision timed out.": diagnostics.MANUAL_TIMEOUT[0],
   "Waiting for a fresh camera frame": diagnostics.FRAME_STALE[0],
+  "Đang tìm camera USB hoặc DroidCam": "Đang tìm camera USB hoặc DroidCam.",
+  "Đang chờ hình thay đổi từ camera": "Đang chờ hình thay đổi từ camera.",
+  "Đang kết nối camera": "Đang kết nối camera.",
   "Camera is repeating a frozen frame": diagnostics.FRAME_FROZEN[0],
   "Cover has not stabilized": diagnostics.COVER_MOVING[0],
   "Waiting for a stable cover": "Đang chờ bìa sách ổn định.",
@@ -660,7 +663,7 @@ function render(s, statusRevision = sourceRevision) {
   byId("simulation").hidden = !sim;
   byId("simulationInput").hidden = !sim;
   byId("inputPanel").hidden = manual;
-  byId("inputHeading").textContent = sim ? "Ảnh mô phỏng" : "Camera trực tiếp";
+  byId("inputHeading").textContent = sim ? "Ảnh mô phỏng" : (s.camera_source || "Camera trực tiếp");
   byId("manualDecision").hidden = !manual;
   byId("setup").hidden = sim;
   byId("pilot").hidden = manual || s.direct_routing === true;

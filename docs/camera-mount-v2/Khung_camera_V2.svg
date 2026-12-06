@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 700" width="1100" height="700" role="img" aria-labelledby="title desc">
+  <title id="title">Giá camera V2 cho băng tải sách rộng 150 mm</title>
+  <desc id="desc">Mặt trước của cầu hai trụ có thanh trượt giữa. Mặt bằng cho thấy phải giữ trống đường sách bị gạt sang khay NG. Kích thước minh họa, đơn vị mm.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#14735e"/></marker>
+    <marker id="dim" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#424f5e"/></marker>
+    <pattern id="risk" width="10" height="10" patternUnits="userSpaceOnUse"><rect width="10" height="10" fill="#fff6e9"/><path d="M-2 2L2 -2M0 10L10 0M8 12L12 8" stroke="#e6bf91" stroke-width="1.6"/></pattern>
+    <style>
+      text{font-family:'Segoe UI',Arial,sans-serif;fill:#20323b}.heading{font-size:26px;font-weight:700}.subhead{font-size:19px;font-weight:650}.body{font-size:15px}.small{font-size:13px}.label{font-size:15px;font-weight:600}.line{fill:none;stroke:#42525b;stroke-width:1.4}.dash{fill:none;stroke:#7c8b94;stroke-width:1.3;stroke-dasharray:5 5}.alu{fill:#d7dfe2;stroke:#596a73;stroke-width:1.6}.print{fill:#374952;stroke:#21333d;stroke-width:1.4}.size{fill:none;stroke:#424f5e;stroke-width:1.3;marker-start:url(#dim);marker-end:url(#dim)}.move{fill:none;stroke:#14735e;stroke-width:2.6;marker-end:url(#arrow)}.dimtext{font-size:15px;font-weight:650;fill:#304751}
+    </style>
+  </defs>
+  <rect width="1100" height="700" fill="white"/>
+  <text x="45" y="49" class="heading">Giá camera V2 · Cầu hai trụ, một núm chỉnh cao</text>
+  <text x="45" y="79" class="body">Sơ đồ nguyên lý · Đơn vị mm · Chiều đứng và đường gạt minh họa, chưa đo tại trạm</text>
+  <path d="M45 100H1055M575 123V593M45 608H1055" stroke="#cbd5d8"/>
+  <text x="45" y="129" class="subhead">Mặt trước · nhìn theo chiều chạy băng</text>
+  <!-- The frame is independent of the existing conveyor side rails. -->
+  <rect x="114" y="182" width="20" height="303" class="alu"/>
+  <rect x="490" y="182" width="20" height="303" class="alu"/>
+  <rect x="114" y="162" width="396" height="20" class="alu"/>
+  <path d="M134 183h26l-26 26zM490 183h-26l26 26z" class="alu"/>
+  <rect x="276" y="153" width="49" height="43" rx="5" class="print"/>
+  <rect x="303" y="142" width="16" height="101" rx="1" class="alu"/>
+  <rect x="294" y="172" width="34" height="33" rx="4" class="print"/>
+  <path d="M327 187h13" stroke="#374952" stroke-width="5"/><circle cx="342" cy="187" r="8" fill="#374952"/>
+  <rect x="299" y="139" width="24" height="6" rx="2" fill="#14735e"/>
+  <path d="M309 240h5v12h-5z" class="print"/>
+  <rect x="259" y="248" width="101" height="9" rx="4" fill="#a9b9c1" stroke="#42525b"/>
+  <path d="M300 257h12v5h-12z" fill="#14735e"/>
+  <path d="M307 264L213 394M307 264L409 394" stroke="#66a398" stroke-dasharray="4 5" fill="none"/>
+  <path d="M365 197v42" class="size"/><text x="378" y="221" class="small">trượt Z</text>
+  <text x="151" y="287" class="small">Đầu gá tháo nhanh</text><path d="M243 275l17-17" class="line"/>
+  <text x="46" y="326" class="small">Ke chân</text><path d="M73 332v92l38 51" class="line"/>
+  <rect x="189" y="409" width="246" height="29" rx="2" class="alu"/>
+  <rect x="209" y="406" width="206" height="12" rx="3" fill="#429573"/>
+  <rect x="168" y="391" width="288" height="13" rx="2" fill="#d4b694" stroke="#7f6951"/>
+  <text x="313" y="382" text-anchor="middle" class="small">Sách rộng 210 ngang băng (ví dụ)</text>
+  <text x="312" y="462" text-anchor="middle" class="label">Băng xanh 150</text>
+  <path d="M97 485h17v-25zM510 460v25h17z" class="alu"/>
+  <rect x="84" y="486" width="457" height="13" fill="#d8c5ab" stroke="#8b7962"/>
+  <path d="M134 500v37M490 500v37" class="line"/>
+  <path d="M135 530H489" class="size"/>
+  <text x="312" y="558" text-anchor="middle" class="dimtext">Cửa lọt lòng 260 (ví dụ)</text>
+  <text x="312" y="580" text-anchor="middle" class="small">Xà 290 nếu hai đầu phủ hết hai trụ 15 và ke nằm ngoài cửa.</text>
+  <text x="605" y="139" class="subhead">Mặt bằng · kiểm tra đường sang khay NG</text>
+  <rect x="710" y="170" width="169" height="300" class="alu"/>
+  <rect x="726" y="170" width="137" height="300" fill="#d0e8dd"/>
+  <path d="M794 464V170" class="dash"/>
+  <path d="M735 236V188" class="move"/>
+  <text x="749" y="192" class="small">chiều chạy</text>
+  <path d="M652 262H937" class="dash"/>
+  <rect x="647" y="252" width="19" height="19" class="print"/>
+  <rect x="923" y="252" width="19" height="19" class="print"/>
+  <text x="608" y="241" class="small">Trụ 1</text><text x="945" y="244" class="small">Trụ 2</text>
+  <text x="794" y="251" text-anchor="middle" class="small">Mặt phẳng cầu đã dời dọc băng</text>
+  <path d="M873 302H1036V447H873Z" fill="url(#risk)" stroke="#ae8054" stroke-dasharray="5 4"/>
+  <rect x="697" y="307" width="194" height="137" rx="4" fill="#f3e6d7" stroke="#977956" stroke-width="1.5"/>
+  <path d="M778 375h32m-16-16v32" stroke="#34535c" stroke-width="1.6"/>
+  <path d="M838 374H1008" class="move"/>
+  <text x="938" y="355" text-anchor="middle" class="label">Sang khay NG</text>
+  <text x="797" y="413" text-anchor="middle" class="small">Tâm bìa tại điểm chụp</text>
+  <text x="606" y="507" class="body">Vùng gạch chéo minh họa phía gạt. Xác nhận phía thực.</text>
+  <text x="606" y="535" class="body">Nếu dời cầu dọc băng để tránh vùng quét, kiểm tra</text>
+  <text x="606" y="558" class="body">tầm với của gá và độ rung tại vị trí ống kính.</text>
+  <text x="45" y="642" class="label">Tỷ lệ ảnh gợi ý khung ngoài khoảng 180 mm. Tiết diện và rãnh nhôm cần đo trực tiếp.</text>
+  <text x="45" y="670" class="body">Chốt bề rộng cửa theo sách lớn nhất. Chốt chiều cao bằng ảnh thật của webcam và điện thoại ở chế độ sẽ dùng.</text>
+</svg>
