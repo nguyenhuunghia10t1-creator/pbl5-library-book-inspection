@@ -22,9 +22,10 @@ class Frame:
 
 
 class CameraAdapter:
-    def __init__(self, config, factory=cv2.VideoCapture):
+    def __init__(self, config, factory=cv2.VideoCapture, *, attempts=3):
         self.config = config
         self.factory = factory
+        self.attempts = attempts
         self.lock = threading.Lock()
         self.stop = threading.Event()
         self.latest = None
@@ -50,7 +51,7 @@ class CameraAdapter:
         backends = {"dshow": cv2.CAP_DSHOW, "msmf": cv2.CAP_MSMF}
         choices = ["dshow", "msmf"] if config.backend == "auto" else [config.backend]
         try:
-            for retry in range(3):
+            for retry in range(self.attempts):
                 for name in choices:
                     if self.stop.is_set():
                         return
