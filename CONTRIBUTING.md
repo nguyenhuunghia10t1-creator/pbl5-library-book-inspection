@@ -1,49 +1,32 @@
-# Quy trình đóng góp
+# Contributing
 
-## Phân chia module
+Cảm ơn bạn đã đóng góp cho trạm kiểm tra bìa sách. Hãy giữ mỗi thay đổi tập trung vào một vấn đề và phối hợp với các module liên quan khi sửa giao thức hoặc cấu trúc dữ liệu.
 
-| Module | Trách nhiệm |
-|---|---|
-| `firmware/esp32` | Cảm biến, cơ cấu chấp hành, trạng thái thiết bị và giao tiếp máy tính |
-| `vision/opencv` | Camera, vùng bìa, hình học, QR và chất lượng ảnh |
-| `vision/yolo` | Dữ liệu có nhãn, huấn luyện, đánh giá và suy luận lỗi bìa |
-| `software` | Giao diện, logic phân loại, lưu kết quả và tích hợp |
+## Báo cáo vấn đề
 
-Mỗi module có người phụ trách và một thành viên review chéo. Thay đổi giao thức hoặc cấu trúc dữ liệu cần thống nhất giữa các module liên quan trước khi merge.
+Mở issue bằng mẫu phù hợp. Với lỗi, ghi các bước tái hiện, kết quả thực tế và mong đợi, module bị ảnh hưởng, môi trường cùng log đã loại thông tin nhạy cảm. Với đề xuất, nêu mục tiêu và tiêu chí hoàn thành. Không đính kèm ảnh camera, dữ liệu sách, thông tin thiết bị riêng hoặc credentials công khai.
 
 ## Nhánh và commit
+
+Tạo nhánh từ `main` đã cập nhật:
 
 ```powershell
 git switch main
 git pull --ff-only
-git switch -c fix/opencv-cover-boundary
+git switch -c feature/<module>-<task>
 ```
 
-Tên nhánh: `feature/<module>-<task>`, `fix/<module>-<bug>`, `docs/<topic>`, `chore/<task>`. Commit mô tả thay đổi cụ thể, ví dụ `fix(opencv): reject frame-border candidates`.
+Dùng `feature/<module>-<task>`, `fix/<module>-<bug>`, `docs/<topic>` hoặc `chore/<task>`. Viết commit theo Conventional Commits: `type(scope): mô tả ngắn`, ví dụ `docs(readme): add setup notes`. Các type thường dùng gồm `feat`, `fix`, `docs`, `test`, `refactor` và `chore`.
 
-Thành viên có quyền ghi push nhánh lên repository. Thành viên chưa có quyền ghi fork repository, push nhánh lên fork và mở pull request về `main`.
+## Kiểm tra và pull request
 
-## Kiểm tra trước pull request
+Chạy các kiểm tra phù hợp với phần đã sửa:
 
 ```powershell
-& '.\.venv\Scripts\python.exe' scripts/check_repository.py
-& '.\.venv\Scripts\python.exe' -m unittest discover -s tests -v
+python scripts/check_repository.py
+python -B -m unittest discover -s tests -v
+node --test tests/web/station_ui.test.js
 git diff --check
-git status --short
 ```
 
-Chỉ stage các tệp thuộc thay đổi. Không commit `.venv`, ảnh camera, metadata riêng, dataset, weights, credentials hoặc output build. [Quy định dữ liệu](data/README.md).
-
-## Review
-
-- Một PR tập trung vào một vấn đề, kèm mô tả hành vi trước/sau và issue liên quan.
-- Ghi lệnh test, kết quả và điều kiện chưa kiểm tra; tách mô phỏng khỏi thiết bị thật.
-- Có ít nhất một approval ngoài tác giả và các kiểm tra tự động đạt.
-- Giải quyết các trao đổi review trước khi merge; không force-push vào `main`.
-- Ưu tiên squash merge để lịch sử main phản ánh từng thay đổi hoàn chỉnh.
-
-## Tích hợp
-
-Core Vision không phụ thuộc giao diện, SQL hoặc GPIO. Phần mềm điều phối thông qua kết quả xử lý và adapter thiết bị. Firmware quản lý interlock và xác nhận đầu ra.
-
-Thay đổi schema, cấu hình hoặc giao thức cần cập nhật [DECISIONS.md](docs/DECISIONS.md). Định nghĩa dùng chung chỉ đặt vào `shared/` khi có ít nhất hai module sử dụng. Tiến độ được cập nhật tại [PROGRESS.md](PROGRESS.md); lịch sử kỹ thuật tại [SESSION_LOG.md](docs/SESSION_LOG.md).
+Mở pull request vào `main`, mô tả thay đổi, loại thay đổi, kiểm tra đã chạy và giới hạn chưa kiểm tra. Phân biệt test phần mềm, mô phỏng, camera và phần cứng thật; ghi `NOT_RUN` khi chưa kiểm tra. Chỉ stage tệp liên quan; không commit môi trường ảo, dataset, ảnh riêng, weights, credentials hoặc output sinh ra. Xem [quy định dữ liệu](data/README.md) trước khi chia sẻ dữ liệu.

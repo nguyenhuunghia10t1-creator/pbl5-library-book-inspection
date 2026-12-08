@@ -57,3 +57,11 @@ node --test tests/web/station_ui.test.js
 ```
 
 The [QR cover collector](docs/COVER_CAPTURE.md) still has its own [launcher](scripts/windows/CaptureCovers.cmd) and `.venv`. The [Damaged Books detector study](docs/DAMAGED_BOOKS_RUN1_ANALYSIS.md) and [annotation rules](docs/DAMAGED_BOOKS_ANNOTATION_RULES.md) document earlier training work. Original lessons remain in `examples/opencv_basics/`. For team changes, see the [contribution guide](CONTRIBUTING.md) and [design decisions](docs/DECISIONS.md).
+
+## Contributing
+
+Please read [CONTRIBUTING.md](CONTRIBUTING.md) for issue reporting, branch and commit conventions, testing, and pull requests.
+
+## License
+
+This project is distributed under the MIT License. See [LICENSE](LICENSE) for details.
